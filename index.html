@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>บันทึกอาการ — CKD Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #1a6eb5;
+    --blue-dark: #0d4a82;
+    --blue-light: #e8f4fd;
+    --blue-mid: #4a9dd4;
+    --red: #dc3545;
+    --red-light: #fff0f0;
+    --orange: #e07b1a;
+    --orange-light: #fff7ed;
+    --green: #1a9e5a;
+    --green-light: #f0faf4;
+    --gray: #64748b;
+    --gray-light: #f8fafc;
+    --gray-border: #e2e8f0;
+    --text: #1e293b;
+    --text-soft: #64748b;
+    --white: #ffffff;
+    --shadow: 0 2px 12px rgba(26,110,181,0.10);
+    --shadow-hover: 0 6px 24px rgba(26,110,181,0.18);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: #f0f6fd;
+    min-height: 100vh;
+    color: var(--text);
+  }
+
+  /* Layout */
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--gray-light); position: relative; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+    padding: 20px 20px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; right: -20px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .header-back { color: rgba(255,255,255,0.8); font-size: 13px; cursor: pointer; padding: 6px 0; }
+  .header-date { font-size: 12px; color: rgba(255,255,255,0.65); font-family: 'Kanit', sans-serif; }
+  .header-title { font-family: 'Kanit', sans-serif; font-size: 22px; font-weight: 700; color: white; line-height: 1.2; }
+  .header-sub { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+
+  /* Progress bar */
+  .progress-wrap { margin: 0 20px; transform: translateY(-14px); background: white; border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-soft); margin-bottom: 8px; }
+  .progress-label strong { color: var(--blue); }
+  .progress-track { height: 6px; background: var(--gray-border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--blue-mid)); border-radius: 3px; transition: width .4s ease; }
+  .progress-steps { display: flex; justify-content: space-between; margin-top: 8px; }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-border); transition: background .3s; }
+  .step-dot.done { background: var(--blue); }
+  .step-dot.active { background: var(--blue-mid); box-shadow: 0 0 0 3px rgba(26,110,181,0.2); }
+
+  /* Pages */
+  .page { display: none; padding: 0 16px 100px; }
+  .page.active { display: block; }
+
+  /* Section title */
+  .section-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 16px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before { content: ''; display: block; width: 3px; height: 16px; background: var(--blue); border-radius: 2px; }
+
+  /* Vital card */
+  .vital-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+  .vital-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 14px;
+    border: 1.5px solid var(--gray-border);
+    transition: border-color .2s;
+    position: relative;
+  }
+  .vital-card:focus-within { border-color: var(--blue); }
+  .vital-label { font-size: 11px; color: var(--text-soft); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+  .vital-label .icon { font-size: 13px; }
+  .vital-input {
+    width: 100%;
+    font-family: 'Kanit', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    border: none;
+    outline: none;
+    background: transparent;
+    line-height: 1;
+  }
+  .vital-unit { font-size: 11px; color: var(--text-soft); margin-top: 3px; }
+
+  .vital-full {
+    background: white;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    border: 1.5px solid var(--gray-border);
+    margin-bottom: 4px;
+    transition: border-color .2s;
+  }
+  .vital-full:focus-within { border-color: var(--blue); }
+  .vital-row { display: flex; align-items: center; gap: 10px; }
+  .vital-row .vital-input { font-size: 20px; }
+  .vital-divider { font-size: 22px; color: var(--gray); font-weight: 300; }
+
+  /* Alert band */
+  .alert-band {
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 12px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    display: none;
+  }
+  .alert-band.show { display: flex; }
+  .alert-band.warn { background: #fff7ed; color: #92400e; border-left: 3px solid var(--orange); }
+  .alert-band.danger { background: var(--red-light); color: #7f1d1d; border-left: 3px solid var(--red); }
+  .alert-band.ok { background: var(--green-light); color: #14532d; border-left: 3px solid var(--green); }
+
+  /* Symptom chips */
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 8px 14px;
+    border-radius: 100px;
+    font-size: 13px;
+    border: 1.5px solid var(--gray-border);
+    background: white;
+    cursor: pointer;
+    transition: all .2s;
+    user-select: none;
+    display: flex; align-items: center; gap: 6px;
+    color: var(--text);
+  }
+  .chip.selected { border-color: var(--blue); background: var(--blue-light); color: var(--blue-dark); }
+  .chip.selected.urgent { border-color: var(--red); background: var(--red-light); color: var(--red); }
+  .chip .chip-icon { font-size: 14px; }
+
+  /* Severity slider */
+  .symptom-detail {
+    background: white;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-top: 10px;
+    border: 1.5px solid var(--gray-border);
+    animation: slideIn .2s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+  .severity-label { font-size: 12px; color: var(--text-soft); margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .severity-label strong { color: var(--text); }
+  input[type=range] {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    margin: 8px 0;
+  }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--blue); box-shadow: 0 2px 6px rgba(26,110,181,0.35); cursor: pointer; }
+  .severity-dots { display: flex; justify-content: space-between; margin-top: 4px; }
+  .severity-dots span { font-size: 10px; color: var(--text-soft); }
+
+  /* Urine section */
+  .urine-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .urine-opt {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-border);
+    background: white;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+  }
+  .urine-opt:hover { border-color: var(--blue-mid); }
+  .urine-opt.selected { border-color: var(--blue); background: var(--blue-light); }
+  .urine-color { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 6px; border: 2px solid rgba(0,0,0,0.1); }
+  .urine-name { font-size: 11px; color: var(--text); }
+  .urine-sub { font-size: 10px; color: var(--text-soft); }
+
+  /* Note */
+  .note-area {
+    width: 100%;
+    min-height: 80px;
+    border: 1.5px solid var(--gray-border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    resize: none;
+    outline: none;
+    background: white;
+    transition: border-color .2s;
+  }
+  .note-area:focus { border-color: var(--blue); }
+
+  /* Bottom nav */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: white;
+    border-top: 1px solid var(--gray-border);
+    padding: 12px 16px;
+    display: flex;
+    gap: 10px;
+    z-index: 100;
+  }
+  .btn-prev {
+    padding: 13px 20px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-border);
+    background: white;
+    color: var(--text-soft);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-prev:hover { border-color: var(--blue); color: var(--blue); }
+  .btn-next {
+    flex: 1;
+    padding: 13px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+    color: white;
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 4px 14px rgba(26,110,181,0.35);
+  }
+  .btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,110,181,0.4); }
+  .btn-next:active { transform: translateY(0); }
+
+  /* Summary page */
+  .summary-header { background: white; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; border: 1px solid var(--gray-border); }
+  .risk-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 100px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .risk-low { background: var(--green-light); color: var(--green); }
+  .risk-mid { background: var(--orange-light); color: var(--orange); }
+  .risk-high { background: var(--red-light); color: var(--red); }
+  .risk-score { font-size: 38px; font-weight: 800; font-family: 'Kanit', sans-serif; line-height: 1; }
+  .risk-score.low { color: var(--green); }
+  .risk-score.mid { color: var(--orange); }
+  .risk-score.high { color: var(--red); }
+  .risk-label { font-size: 13px; color: var(--text-soft); margin-top: 4px; }
+
+  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--gray-border); }
+  .summary-row:last-child { border-bottom: none; }
+  .sum-key { font-size: 13px; color: var(--text-soft); }
+  .sum-val { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  .advice-card { background: var(--blue-light); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; border-left: 3px solid var(--blue); }
+  .advice-card h3 { font-family: 'Kanit', sans-serif; font-size: 13px; font-weight: 600; color: var(--blue-dark); margin-bottom: 6px; }
+  .advice-card ul { padding-left: 16px; }
+  .advice-card li { font-size: 13px; color: var(--blue-dark); line-height: 1.8; }
+
+  .save-btn {
+    width: 100%; padding: 15px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: linear-gradient(135deg, var(--green), #0d7a44);
+    color: white;
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(26,158,90,0.35);
+    transition: all .2s;
+  }
+
+  .sos-trigger {
+    width: 100%; padding: 14px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--red);
+    background: var(--red-light);
+    color: var(--red);
+    font-family: 'Kanit', sans-serif;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: all .2s;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: var(--green); color: white;
+    padding: 12px 24px; border-radius: 100px;
+    font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+    z-index: 999; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Hospital Alert Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 900;
+    align-items: center; justify-content: center;
+    padding: 24px;
+    animation: fadeIn .2s ease;
+  }
+  .modal-overlay.show { display: flex; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+  .modal-box {
+    background: white;
+    border-radius: 20px;
+    width: 100%; max-width: 400px;
+    overflow: hidden;
+    animation: slideUp .3s cubic-bezier(.34,1.56,.64,1);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  @keyframes slideUp { from{transform:translateY(40px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  .modal-top {
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    padding: 24px 20px 20px;
+    text-align: center;
+    position: relative;
+  }
+  .modal-pulse {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    margin: 0 auto 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    position: relative;
+  }
+  .modal-pulse::before {
+    content: '';
+    position: absolute; inset: -6px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.4);
+    animation: ripple 1.5s infinite;
+  }
+  .modal-pulse::after {
+    content: '';
+    position: absolute; inset: -14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    animation: ripple 1.5s .4s infinite;
+  }
+  @keyframes ripple { 0%{transform:scale(1);opacity:1} 100%{transform:scale(1.5);opacity:0} }
+
+  .modal-title { font-family: 'Kanit', sans-serif; font-size: 20px; font-weight: 800; color: white; margin-bottom: 4px; }
+  .modal-sub { font-size: 13px; color: rgba(255,255,255,0.8); }
+
+  .modal-reasons {
+    padding: 16px 20px;
+    background: #fff5f5;
+    border-bottom: 1px solid #fecaca;
+  }
+  .modal-reasons-title { font-size: 11px; color: #991b1b; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 10px; }
+  .reason-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #fee2e2; font-size: 13px; color: #7f1d1d; }
+  .reason-item:last-child { border-bottom: none; }
+  .reason-dot { width: 6px; height: 6px; border-radius: 50%; background: #dc2626; flex-shrink: 0; }
+
+  .modal-actions { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+
+  .btn-emergency {
+    padding: 15px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    color: white;
+    font-family: 'Kanit', sans-serif;
+    font-size: 16px; font-weight: 800;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 4px 14px rgba(220,38,38,0.4);
+    transition: transform .15s;
+    text-decoration: none;
+  }
+  .btn-emergency:active { transform: scale(0.98); }
+
+  .btn-hospital {
+    padding: 13px;
+    border-radius: 12px;
+    border: 2px solid #dc2626;
+    background: white;
+    color: #dc2626;
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s;
+  }
+  .btn-hospital:hover { background: #fff5f5; }
+
+  .btn-caregiver {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1.5px solid #e2e8f0;
+    background: white;
+    color: #475569;
+    font-family: 'Kanit', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s;
+  }
+  .btn-caregiver:hover { background: #f8fafc; }
+
+  .modal-dismiss {
+    text-align: center;
+    padding: 0 20px 16px;
+    font-size: 12px;
+    color: #94a3b8;
+    cursor: pointer;
+  }
+  .modal-dismiss:hover { color: #64748b; text-decoration: underline; }
+
+  /* Inline hospital banner (on summary page) */
+  .hospital-banner {
+    background: linear-gradient(135deg, #fef2f2, #fee2e2);
+    border: 2px solid #fca5a5;
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    display: none;
+    animation: slideIn .3s ease;
+  }
+  .hospital-banner.show { display: block; }
+  .hb-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .hb-icon { width: 40px; height: 40px; border-radius: 10px; background: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .hb-title { font-family: 'Kanit', sans-serif; font-size: 16px; font-weight: 800; color: #7f1d1d; }
+  .hb-sub { font-size: 12px; color: #991b1b; }
+  .hb-reasons { margin-bottom: 12px; }
+  .hb-reason { font-size: 12px; color: #7f1d1d; padding: 4px 0; display: flex; align-items: flex-start; gap: 6px; }
+  .hb-reason::before { content: '›'; font-weight: 700; flex-shrink: 0; }
+  .hb-btns { display: flex; flex-direction: column; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <span class="header-back">← กลับ</span>
+      <span class="header-date" id="dateDisplay"></span>
+    </div>
+    <div class="header-title">บันทึกอาการ</div>
+    <div class="header-sub">ประเมินอาการประจำวัน — โรคไตวายเรื้อรัง</div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-label"><span id="stepLabel">ขั้นที่ 1 จาก 4 — ค่าสัญญาณชีพ</span><strong id="stepPct">25%</strong></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:25%"></div></div>
+    <div class="progress-steps">
+      <div class="step-dot active" id="dot0"></div>
+      <div class="step-dot" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+      <div class="step-dot" id="dot3"></div>
+    </div>
+  </div>
+
+  <!-- PAGE 1: Vitals -->
+  <div class="page active" id="page0">
+    <div class="section-title">ค่าสัญญาณชีพ</div>
+
+    <div class="vital-grid">
+      <div class="vital-card">
+        <div class="vital-label"><span class="icon">⚖️</span>น้ำหนัก</div>
+        <input class="vital-input" type="number" id="weight" placeholder="—" step="0.1" oninput="checkWeight()">
+        <div class="vital-unit">กิโลกรัม (kg)</div>
+      </div>
+      <div class="vital-card">
+        <div class="vital-label"><span class="icon">💧</span>ปัสสาวะ 24 ชม.</div>
+        <input class="vital-input" type="number" id="urine" placeholder="—" step="50">
+        <div class="vital-unit">มิลลิลิตร (ml)</div>
+      </div>
+    </div>
+
+    <div class="alert-band" id="weightAlert"></div>
+
+    <div class="section-title">ความดันโลหิต</div>
+    <div class="vital-full">
+      <div class="vital-label"><span class="icon">❤️</span>ความดันโลหิต</div>
+      <div class="vital-row">
+        <input class="vital-input" type="number" id="bpSys" placeholder="120" oninput="checkBP()">
+        <div class="vital-divider">/</div>
+        <input class="vital-input" type="number" id="bpDia" placeholder="80" oninput="checkBP()">
+        <div class="vital-unit" style="margin-left:4px;">mmHg</div>
+      </div>
+    </div>
+    <div class="alert-band" id="bpAlert"></div>
+
+    <div class="vital-grid" style="margin-top:4px;">
+      <div class="vital-card">
+        <div class="vital-label"><span class="icon">💓</span>ชีพจร</div>
+        <input class="vital-input" type="number" id="pulse" placeholder="72">
+        <div class="vital-unit">ครั้ง/นาที</div>
+      </div>
+      <div class="vital-card">
+        <div class="vital-label"><span class="icon">🌡️</span>อุณหภูมิ</div>
+        <input class="vital-input" type="number" id="temp" placeholder="36.5" step="0.1">
+        <div class="vital-unit">องศาเซลเซียส</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: Symptoms -->
+  <div class="page" id="page1">
+    <div class="section-title">อาการที่พบวันนี้</div>
+    <div class="chip-grid" id="chipGrid">
+      <div class="chip urgent" data-sym="บวมหน้า/ขา" onclick="toggleChip(this)"><span class="chip-icon">🫧</span>บวมหน้า/ขา</div>
+      <div class="chip" data-sym="เหนื่อยง่าย" onclick="toggleChip(this)"><span class="chip-icon">😮‍💨</span>เหนื่อยง่าย</div>
+      <div class="chip urgent" data-sym="หายใจลำบาก" onclick="toggleChip(this)"><span class="chip-icon">🫁</span>หายใจลำบาก</div>
+      <div class="chip" data-sym="คันตามตัว" onclick="toggleChip(this)"><span class="chip-icon">🤚</span>คันตามตัว</div>
+      <div class="chip" data-sym="คลื่นไส้/อาเจียน" onclick="toggleChip(this)"><span class="chip-icon">🤢</span>คลื่นไส้/อาเจียน</div>
+      <div class="chip" data-sym="เบื่ออาหาร" onclick="toggleChip(this)"><span class="chip-icon">🍽️</span>เบื่ออาหาร</div>
+      <div class="chip" data-sym="ปวดหัว" onclick="toggleChip(this)"><span class="chip-icon">🤕</span>ปวดหัว</div>
+      <div class="chip" data-sym="ปวดหลัง/เอว" onclick="toggleChip(this)"><span class="chip-icon">🫀</span>ปวดหลัง/เอว</div>
+      <div class="chip urgent" data-sym="หมดสติ/เป็นลม" onclick="toggleChip(this)"><span class="chip-icon">⚡</span>หมดสติ/เป็นลม</div>
+      <div class="chip" data-sym="ผิวซีด" onclick="toggleChip(this)"><span class="chip-icon">👤</span>ผิวซีด</div>
+      <div class="chip" data-sym="กล้ามเนื้อกระตุก" onclick="toggleChip(this)"><span class="chip-icon">💥</span>กล้ามเนื้อกระตุก</div>
+      <div class="chip" data-sym="นอนไม่หลับ" onclick="toggleChip(this)"><span class="chip-icon">🌙</span>นอนไม่หลับ</div>
+    </div>
+
+    <div id="severityBox" style="display:none;">
+      <div class="section-title">ระดับความรุนแรง</div>
+      <div class="symptom-detail">
+        <div class="severity-label"><span>ความรุนแรงโดยรวม</span><strong id="sevValue">5</strong></div>
+        <input type="range" id="severitySlider" min="1" max="10" value="5" oninput="updateSev(this.value)"
+          style="background: linear-gradient(90deg, #1a6eb5 50%, #e2e8f0 50%);">
+        <div class="severity-dots">
+          <span>น้อย (1)</span>
+          <span>ปานกลาง (5)</span>
+          <span>มาก (10)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3: Urine -->
+  <div class="page" id="page2">
+    <div class="section-title">ลักษณะปัสสาวะ</div>
+    <div class="urine-opts">
+      <div class="urine-opt" onclick="selectUrine(this,'ปกติ')">
+        <div class="urine-color" style="background:#f5e642;"></div>
+        <div class="urine-name">ปกติ</div>
+        <div class="urine-sub">สีเหลืองอ่อน</div>
+      </div>
+      <div class="urine-opt" onclick="selectUrine(this,'มีฟองมาก')">
+        <div class="urine-color" style="background:#e8dbb0; background-image: radial-gradient(circle, white 2px, transparent 2px); background-size: 6px 6px;"></div>
+        <div class="urine-name">มีฟองมาก</div>
+        <div class="urine-sub">อาจมีโปรตีนรั่ว</div>
+      </div>
+      <div class="urine-opt" onclick="selectUrine(this,'สีล้างเนื้อ')">
+        <div class="urine-color" style="background:#e07070;"></div>
+        <div class="urine-name">สีล้างเนื้อ</div>
+        <div class="urine-sub">อาจมีเลือดปน</div>
+      </div>
+      <div class="urine-opt" onclick="selectUrine(this,'เข้มผิดปกติ')">
+        <div class="urine-color" style="background:#8b6914;"></div>
+        <div class="urine-name">เข้มผิดปกติ</div>
+        <div class="urine-sub">ขาดน้ำ/ตับ</div>
+      </div>
+      <div class="urine-opt" onclick="selectUrine(this,'ขุ่น')">
+        <div class="urine-color" style="background:#d4c9a0; opacity:.7;"></div>
+        <div class="urine-name">ขุ่น</div>
+        <div class="urine-sub">อาจติดเชื้อ</div>
+      </div>
+      <div class="urine-opt" onclick="selectUrine(this,'ไม่ค่อยปัสสาวะ')">
+        <div class="urine-color" style="background:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:14px;">❌</div>
+        <div class="urine-name">ปัสสาวะน้อย</div>
+        <div class="urine-sub">< 400 ml/วัน</div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:20px;">ความถี่ปัสสาวะกลางคืน (Nocturia)</div>
+    <div class="chip-grid">
+      <div class="chip" data-noc="0" onclick="selectNoc(this)">ไม่มี</div>
+      <div class="chip" data-noc="1" onclick="selectNoc(this)">1 ครั้ง</div>
+      <div class="chip" data-noc="2" onclick="selectNoc(this)">2 ครั้ง</div>
+      <div class="chip" data-noc="3" onclick="selectNoc(this)">3+ ครั้ง ⚠️</div>
+    </div>
+
+    <div class="section-title" style="margin-top:20px;">บันทึกเพิ่มเติม</div>
+    <textarea class="note-area" id="notes" placeholder="เช่น กินยาครบ / มีอาการปวดบริเวณใด / ความรู้สึกโดยรวมวันนี้..."></textarea>
+  </div>
+
+  <!-- PAGE 4: Summary -->
+  <div class="page" id="page3">
+    <div class="section-title">สรุปผลการประเมิน</div>
+
+    <div class="summary-header">
+      <div class="risk-badge" id="riskBadge">—</div>
+      <div style="display:flex; align-items:baseline; gap:12px;">
+        <div class="risk-score" id="riskScore">—</div>
+        <div class="risk-label" id="riskLabel">กำลังวิเคราะห์...</div>
+      </div>
+    </div>
+
+    <div style="background:white; border-radius:var(--radius); border:1px solid var(--gray-border); padding:14px 16px; margin-bottom:12px;">
+      <div class="summary-row"><span class="sum-key">ความดันโลหิต</span><span class="sum-val" id="sumBP">—</span></div>
+      <div class="summary-row"><span class="sum-key">น้ำหนัก</span><span class="sum-val" id="sumWeight">—</span></div>
+      <div class="summary-row"><span class="sum-key">ปัสสาวะ 24 ชม.</span><span class="sum-val" id="sumUrine">—</span></div>
+      <div class="summary-row"><span class="sum-key">อาการที่พบ</span><span class="sum-val" id="sumSymptoms">—</span></div>
+      <div class="summary-row"><span class="sum-key">ลักษณะปัสสาวะ</span><span class="sum-val" id="sumUrineType">—</span></div>
+      <div class="summary-row"><span class="sum-key">ตื่นปัสสาวะกลางคืน</span><span class="sum-val" id="sumNoc">—</span></div>
+    </div>
+
+    <!-- Hospital Banner -->
+    <div class="hospital-banner" id="hospitalBanner">
+      <div class="hb-top">
+        <div class="hb-icon">🏥</div>
+        <div><div class="hb-title">ต้องไปโรงพยาบาลทันที!</div><div class="hb-sub">พบสัญญาณอันตรายที่ต้องได้รับการรักษาเร่งด่วน</div></div>
+      </div>
+      <div class="hb-reasons" id="hbReasons"></div>
+      <div class="hb-btns">
+        <a href="tel:1669" class="btn-emergency">📞 โทร 1669 — กู้ชีพฉุกเฉิน</a>
+        <button class="btn-hospital" onclick="openHospitalModal()">🏥 ดูคำแนะนำก่อนไปโรงพยาบาล</button>
+      </div>
+    </div>
+
+    <div class="advice-card" id="adviceCard">
+      <h3 id="adviceTitle">คำแนะนำ</h3>
+      <ul id="adviceList"></ul>
+    </div>
+
+    <button class="save-btn" onclick="saveRecord()">✓ บันทึกข้อมูลวันนี้</button>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-bar">
+    <button class="btn-prev" id="prevBtn" onclick="prevPage()" style="display:none;">← ย้อนกลับ</button>
+    <button class="btn-next" id="nextBtn" onclick="nextPage()">ถัดไป →</button>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✓ บันทึกข้อมูลเรียบร้อยแล้ว</div>
+
+<!-- Hospital Alert Modal -->
+<div class="modal-overlay" id="hospitalModal">
+  <div class="modal-box">
+    <div class="modal-top">
+      <div class="modal-pulse">🏥</div>
+      <div class="modal-title">ไปโรงพยาบาลทันที!</div>
+      <div class="modal-sub">อาการของคุณต้องได้รับการรักษาเร่งด่วน</div>
+    </div>
+    <div class="modal-reasons">
+      <div class="modal-reasons-title">สาเหตุที่ต้องพบแพทย์</div>
+      <div id="modalReasonList"></div>
+    </div>
+    <div class="modal-actions">
+      <a href="tel:1669" class="btn-emergency">
+        <span style="font-size:22px;">📞</span>
+        <div style="text-align:left;line-height:1.3;"><div>โทร 1669</div><div style="font-size:11px;font-weight:400;opacity:.85;">สายด่วนกู้ชีพฉุกเฉิน — ฟรีตลอด 24 ชม.</div></div>
+      </a>
+      <button class="btn-hospital" onclick="closeModal()">🗺️ หาโรงพยาบาลใกล้เคียง</button>
+      <button class="btn-caregiver" onclick="closeModal()">👥 แจ้งผู้ดูแล / ญาติ</button>
+    </div>
+    <div class="modal-dismiss" onclick="closeModal()">รับทราบ — ปิดหน้าต่างนี้</div>
+  </div>
+</div>
+
+<script>
+  let currentPage = 0;
+  const totalPages = 4;
+  let selectedSymptoms = [];
+  let selectedUrine = '';
+  let selectedNoc = '';
+  let severity = 5;
+
+  const stepLabels = ['ขั้นที่ 1 จาก 4 — ค่าสัญญาณชีพ','ขั้นที่ 2 จาก 4 — อาการที่พบ','ขั้นที่ 3 จาก 4 — ลักษณะปัสสาวะ','ขั้นที่ 4 จาก 4 — สรุปผล'];
+  const pcts = ['25%','50%','75%','100%'];
+
+  // Date
+  const d = new Date();
+  const days = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  document.getElementById('dateDisplay').textContent = `วัน${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+
+  function updateProgress() {
+    document.getElementById('stepLabel').textContent = stepLabels[currentPage];
+    document.getElementById('stepPct').textContent = pcts[currentPage];
+    document.getElementById('progressFill').style.width = pcts[currentPage];
+    for(let i=0;i<4;i++){
+      const dot = document.getElementById('dot'+i);
+      dot.className = 'step-dot' + (i < currentPage ? ' done' : i === currentPage ? ' active' : '');
+    }
+    document.getElementById('prevBtn').style.display = currentPage > 0 ? 'block' : 'none';
+    document.getElementById('nextBtn').textContent = currentPage === 3 ? '' : (currentPage === 2 ? 'ดูผลสรุป →' : 'ถัดไป →');
+    document.getElementById('nextBtn').style.display = currentPage === 3 ? 'none' : 'block';
+  }
+
+  function nextPage() {
+    if(currentPage < totalPages - 1) {
+      document.getElementById('page'+currentPage).classList.remove('active');
+      currentPage++;
+      document.getElementById('page'+currentPage).classList.add('active');
+      if(currentPage === 3) buildSummary();
+      updateProgress();
+      window.scrollTo(0,0);
+    }
+  }
+  function prevPage() {
+    if(currentPage > 0) {
+      document.getElementById('page'+currentPage).classList.remove('active');
+      currentPage--;
+      document.getElementById('page'+currentPage).classList.add('active');
+      updateProgress();
+      window.scrollTo(0,0);
+    }
+  }
+
+  function checkWeight() {
+    const v = parseFloat(document.getElementById('weight').value);
+    const alert = document.getElementById('weightAlert');
+    if(!v) { alert.className = 'alert-band'; return; }
+    if(v > 0) {
+      alert.className = 'alert-band warn show';
+      alert.innerHTML = '⚠️ หากน้ำหนักเพิ่มขึ้น > 1.5 กก. จากวันก่อน ควรแจ้งแพทย์ทันที';
+    }
+  }
+
+  function checkBP() {
+    const sys = parseInt(document.getElementById('bpSys').value);
+    const dia = parseInt(document.getElementById('bpDia').value);
+    const alert = document.getElementById('bpAlert');
+    if(!sys || !dia) { alert.className = 'alert-band'; return; }
+    if(sys >= 180 || dia >= 110) {
+      alert.className = 'alert-band danger show';
+      alert.innerHTML = '🚨 ความดันสูงวิกฤต! ควรพบแพทย์หรือโทร 1669 ทันที';
+    } else if(sys >= 140 || dia >= 90) {
+      alert.className = 'alert-band warn show';
+      alert.innerHTML = '⚠️ ความดันสูงกว่าเกณฑ์ ควรพักผ่อนและติดตามใกล้ชิด';
+    } else {
+      alert.className = 'alert-band ok show';
+      alert.innerHTML = '✓ ความดันอยู่ในเกณฑ์ปกติ';
+    }
+  }
+
+  function toggleChip(el) {
+    const sym = el.dataset.sym;
+    const isUrgent = el.classList.contains('urgent');
+    if(el.classList.contains('selected')) {
+      el.classList.remove('selected');
+      selectedSymptoms = selectedSymptoms.filter(s => s !== sym);
+    } else {
+      el.classList.add('selected');
+      selectedSymptoms.push(sym);
+    }
+    document.getElementById('severityBox').style.display = selectedSymptoms.length > 0 ? 'block' : 'none';
+  }
+
+  function updateSev(v) {
+    severity = parseInt(v);
+    document.getElementById('sevValue').textContent = v;
+    const pct = ((v-1)/9)*100;
+    document.getElementById('severitySlider').style.background = `linear-gradient(90deg, #1a6eb5 ${pct}%, #e2e8f0 ${pct}%)`;
+  }
+
+  function selectUrine(el, val) {
+    document.querySelectorAll('.urine-opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedUrine = val;
+  }
+
+  function selectNoc(el) {
+    document.querySelectorAll('[data-noc]').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedNoc = el.dataset.noc;
+  }
+
+  function buildSummary() {
+    const sys = document.getElementById('bpSys').value || '—';
+    const dia = document.getElementById('bpDia').value || '—';
+    const w = document.getElementById('weight').value;
+    const ur = document.getElementById('urine').value;
+
+    document.getElementById('sumBP').textContent = sys !== '—' ? `${sys}/${dia} mmHg` : '—';
+    document.getElementById('sumWeight').textContent = w ? `${w} kg` : '—';
+    document.getElementById('sumUrine').textContent = ur ? `${ur} ml` : '—';
+    document.getElementById('sumSymptoms').textContent = selectedSymptoms.length > 0 ? selectedSymptoms.join(', ') : 'ไม่มี';
+    document.getElementById('sumUrineType').textContent = selectedUrine || '—';
+    document.getElementById('sumNoc').textContent = selectedNoc ? `${selectedNoc} ครั้ง` : '—';
+
+    // Risk calc
+    let risk = 0;
+    const sysN = parseInt(sys);
+    if(sysN >= 180) risk += 40;
+    else if(sysN >= 140) risk += 20;
+    const urgentSyms = ['บวมหน้า/ขา','หายใจลำบาก','หมดสติ/เป็นลม'];
+    risk += selectedSymptoms.filter(s => urgentSyms.includes(s)).length * 15;
+    risk += Math.min(selectedSymptoms.length * 5, 20);
+    if(selectedUrine === 'สีล้างเนื้อ') risk += 20;
+    else if(selectedUrine === 'มีฟองมาก' || selectedUrine === 'ไม่ค่อยปัสสาวะ') risk += 10;
+    if(parseInt(selectedNoc) >= 3) risk += 10;
+    if(severity >= 8) risk += 15;
+    if(ur && parseInt(ur) < 400) risk += 20;
+    risk = Math.min(risk, 100);
+
+    const score = document.getElementById('riskScore');
+    const badge = document.getElementById('riskBadge');
+    const label = document.getElementById('riskLabel');
+    const adv = document.getElementById('adviceCard');
+    const advTitle = document.getElementById('adviceTitle');
+    const advList = document.getElementById('adviceList');
+
+    score.textContent = risk;
+    let advItems = [];
+    let hospitalReasons = [];
+
+    // Collect hospital reasons
+    if(parseInt(sys) >= 180 || parseInt(dia) >= 110) hospitalReasons.push('ความดันโลหิตสูงวิกฤต (≥ 180/110 mmHg) เสี่ยงหลอดเลือดสมองแตก');
+    if(selectedSymptoms.includes('หายใจลำบาก')) hospitalReasons.push('หายใจลำบาก อาจเป็นสัญญาณน้ำท่วมปอด (Pulmonary edema)');
+    if(selectedSymptoms.includes('หมดสติ/เป็นลม')) hospitalReasons.push('หมดสติหรือเป็นลม ต้องรับการประเมินด่วน');
+    if(selectedSymptoms.includes('บวมหน้า/ขา') && severity >= 7) hospitalReasons.push('บวมรุนแรง อาจมีของเหลวสะสมเกินขนาด');
+    if(ur && parseInt(ur) < 400) hospitalReasons.push('ปัสสาวะน้อยกว่า 400 ml/วัน เสี่ยงไตวายเฉียบพลัน');
+    if(selectedUrine === 'สีล้างเนื้อ') hospitalReasons.push('ปัสสาวะมีเลือดปน ต้องตรวจหาสาเหตุเร่งด่วน');
+    if(severity >= 9) hospitalReasons.push('อาการรุนแรงมาก (ระดับ ' + severity + '/10)');
+
+    const banner = document.getElementById('hospitalBanner');
+    const hbReasons = document.getElementById('hbReasons');
+    const modalReasons = document.getElementById('modalReasonList');
+
+    if(risk >= 60) {
+      score.className = 'risk-score high';
+      badge.className = 'risk-badge risk-high';
+      badge.textContent = '🚨 ต้องไปโรงพยาบาลทันที';
+      label.textContent = 'พบอาการอันตราย — ห้ามรอดูอาการ';
+
+      // Show hospital banner
+      banner.classList.add('show');
+      const reasonHTML = hospitalReasons.length > 0
+        ? hospitalReasons.map(r => `<div class="hb-reason">${r}</div>`).join('')
+        : '<div class="hb-reason">พบอาการรวมกันหลายข้อที่เสี่ยงต่อภาวะวิกฤต</div>';
+      hbReasons.innerHTML = reasonHTML;
+      modalReasons.innerHTML = hospitalReasons.map(r => `<div class="reason-item"><div class="reason-dot"></div>${r}</div>`).join('');
+
+      advTitle.textContent = '⚠️ สิ่งที่ต้องทำก่อนไปโรงพยาบาล';
+      advTitle.style.color = '#7f1d1d';
+      adv.style.borderColor = '#dc3545';
+      adv.style.background = '#fff0f0';
+      advItems = [
+        'โทร 1669 หรือให้คนในบ้านพาไปห้องฉุกเฉินทันที',
+        'ห้ามขับรถเองหากรู้สึกเวียนหัวหรืออ่อนแรง',
+        'นำยาทั้งหมดและบัตรผู้ป่วยไปด้วย',
+        'งดน้ำและอาหารจนกว่าแพทย์จะประเมิน',
+        'แจ้งผู้ดูแลหรือญาติให้ทราบทันที'
+      ];
+
+      // Auto-open modal after short delay
+      setTimeout(() => openHospitalModal(), 600);
+
+    } else if(risk >= 30) {
+      score.className = 'risk-score mid';
+      badge.className = 'risk-badge risk-mid';
+      badge.textContent = '⚠️ ความเสี่ยงปานกลาง';
+      label.textContent = 'ควรติดตามอาการและแจ้งแพทย์';
+      banner.classList.remove('show');
+      advTitle.textContent = '📋 คำแนะนำ';
+      advTitle.style.color = '#92400e';
+      adv.style.borderColor = '#e07b1a';
+      adv.style.background = '#fff7ed';
+      advItems = [
+        'ติดตามอาการทุก 4–6 ชั่วโมง',
+        'จำกัดเกลือและน้ำตามที่แพทย์แนะนำ',
+        'ชั่งน้ำหนักพรุ่งนี้เช้า หากขึ้น > 1 กก. โทรแจ้งแพทย์',
+        'หากอาการแย่ลงกะทันหัน ให้ไปโรงพยาบาลทันที'
+      ];
+    } else {
+      score.className = 'risk-score low';
+      badge.className = 'risk-badge risk-low';
+      badge.textContent = '✓ ความเสี่ยงต่ำ';
+      label.textContent = 'อาการอยู่ในเกณฑ์ที่ติดตามได้';
+      banner.classList.remove('show');
+      advTitle.textContent = '✅ คำแนะนำประจำวัน';
+      advTitle.style.color = '#14532d';
+      adv.style.borderColor = '#1a9e5a';
+      adv.style.background = '#f0faf4';
+      advItems = [
+        'ดื่มน้ำตามปริมาณที่แพทย์กำหนด',
+        'กินยาให้ครบตามเวลาที่กำหนด',
+        'หลีกเลี่ยงอาหารเค็มและโปตัสเซียมสูง',
+        'บันทึกอาการต่อเนื่องทุกวัน'
+      ];
+    }
+
+    advList.innerHTML = advItems.map(i => `<li>${i}</li>`).join('');
+  }
+
+  function openHospitalModal() {
+    document.getElementById('hospitalModal').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('hospitalModal').classList.remove('show');
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('hospitalModal').addEventListener('click', function(e) {
+    if(e.target === this) closeModal();
+  });
+
+  function saveRecord() {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
